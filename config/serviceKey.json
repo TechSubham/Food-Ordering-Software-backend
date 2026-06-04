@@ -1,0 +1,14 @@
+{
+    "type": "service_account",
+    "project_id": "canteen-management-189be",
+    "private_key_id": "b69e95b66975973a5020ed3c140c7dad20ca2a18",
+    "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvAIBADANBgkqhkiG9w0BAQEFAASCBKYwggSiAgEAAoIBAQDn40QWUnSCVxNq\nAVbVWTvk4lMMDXo+BAiYCaUl+mA0sn2wkN4r+JVbjfDcYuozsXTOxcbgfNR+m+Z2\n0ILDXv+oUHkjryVKNoeMGacdK2tUIgYmoFnclj1AkUZN144AC0PBorzKUZzVz/KC\nZEu0S8UncvQXHN3ZtSy3zptE0rXpHrWKFHwEHeFEX9I6mNV+DswdJB/N9Jo09hz3\n5J6sk2e1bRCI1N3j+dbt65NgZzWD+T7VJxaApQ5EwCDVWJsjlgZRjoCXwujE0gzz\nm8PIgTetgmvfMPy7P+TUGimTvqwN+jR3/EWB9Nb7t3xFKk0x9gNd/IM3TtLTNp44\nc9b1UuHPAgMBAAECggEACNbVbW0RiuG12D3FKRcgh4OHEI0M+AM1rqdOInSjqS6V\nSEnlZiiwzM920HfRdKH9kV+MSq9czEILbBkGUFs1L0h4ram1/VkMcVni+w4re7Fb\nqapFcqP5dsDIPMcMNH05b86mbVHkwr5iq0zBGVYlZZu7U+GM+rOuHjLjy/ZPlTC8\nu/A0r5NOKTYFUNGNFiuj1s5GGfKlJiccqZXkdyvED2XsYfD2N/OE5kRLidXQxg0D\nZ/0qAWV4Y3WcDSAvW4UFWma0MaiRFD9yYiaV+x3UlK41ewmUo/vwNWZFFojjQQK1\nl42FFB+ptQapnOTicboCN/ibyTp5iZhTV75e5QDovQKBgQD6ylmaGbCJRsTyqgf7\n47+xaVKHdvAluZ5EWiAM8NLB8FMAcpYJX8/xnQwt8QnBYDTcQ+KhhN67km8hcAa3\nUd7DnvSrnj4dLEH/tFrmp8I7kb7/goOFN99oRU7/S3i+nwVcMd0nO8pxbb7/OPS/\n4qhFqkd71Taf2T1yvMahlAxeQwKBgQDstGVE06CXWk8s8y151YiTJoLRezM1OV+n\nOFiSgza5+ZIeLIy6ohRBMJKyS4xBrzTWvWjwTl9FrB3ppZ2sCOCFE0wlYWs80Npi\nTvyIlQ690cxA+QOltK0rYUNAD6zZ7B3TCbN0Y8X0SHjBi+ka4of4N6T/0RUhvITz\nzEBdoaZjhQKBgEMPIG5oOCA84CTS+leMSpGxy/OVBhnQTFWSk8diDbj1/fu8qAnR\nqNS+XadbMHSYuQm8zTjLQpN9UGHshp82MQ61zk6lfY5nay5ol3Xdnb439o5z458X\nlZFYFwuErsCp3NEONEhtYHB8G/o6zJcSkFQwd/TQyk5r1FZ9y88guz3pAoGAWmcT\nflPtM6EUODCwH6YEQV8l+2e4SQ2ekLkeauaeUi0VN10Aao9YeQVaIapk6PlHjvRM\nTetAy9VOn1vXekrxpSGXpXctg86oeX99R5TWSn0EK5RvZiw5LyY4jxDtjVV2lpFP\n7pXklsXPCOysnM4D7DMkW2e5UGc1x/8sXhZM/BkCgYBNXGAYQ0vRIDCQsza1/BRD\n4BFMsJNBK8E0CUYROTICczgHYrVCivSUJ89W+lqrNNU1Q1Vy7qRl6P1cHbeW8hwq\nDWmoBu/7xOAf8rzOKfqjmxDURWClewjkpX1u9BjS+bTnIH47egM0tHOqyljYxHBq\nHYaCaBZCv8Ux5M5mCUdLsg==\n-----END PRIVATE KEY-----\n",
+    "client_email": "firebase-adminsdk-p426y@canteen-management-189be.iam.gserviceaccount.com",
+    "client_id": "116439760523406966898",
+    "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+    "token_uri": "https://oauth2.googleapis.com/token",
+    "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+    "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/firebase-adminsdk-p426y%40canteen-management-189be.iam.gserviceaccount.com",
+    "universe_domain": "googleapis.com"
+  }
+  
