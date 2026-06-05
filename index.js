@@ -1,11 +1,23 @@
 const express = require('express');
 const cors = require('cors');
 
-const { getAllBeverages, getMenuItemById, 
-    getAllMeals, getAllSnacks, getUserFavourites,
+const { getAllBeverages,
+    getMenuItemById, 
+    getAllMeals,
+    getAllSnacks,
+    getUserFavourites,
     removeUserFavourite,
-    setUserFavourite, createUser, getFavouriteDetails, submitContactMessage, getTopOrderedItems,
-    gettop10menuItems, getBottom10MenuItems, getSpecialItems, getAllCombos, getCombos } = require('./queries');
+    setUserFavourite,
+    createUser,
+    getFavouriteDetails,
+    submitContactMessage,
+    getTopOrderedItems,
+    gettop10menuItems,
+    getBottom10MenuItems,
+    getSpecialItems,
+    getAllCombos,
+    getCombos } = require('./queries');
+
 const { error } = require('console');
 
 const verifyToken = require('./middleware/authMiddleware.js');
@@ -17,8 +29,7 @@ const port = process.env.PORT || 5050;
 
 // Configure CORS with specific options for production
 const allowedOrigins = [
-  'http://localhost:5173',
-  'http://food-ordering-software.vercel.app', // if needed
+  'http://food-ordering-software.vercel.app',
 ];
 
 const corsOptions = {
@@ -195,7 +206,6 @@ app.get('/getCombos', async(req, res) => {
         });
     }
 });
-
 
 app.listen(port, '0.0.0.0', () => {
     console.log(`Backend Server Started on port ${port}`);
