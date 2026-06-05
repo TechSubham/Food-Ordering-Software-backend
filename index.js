@@ -30,6 +30,8 @@ const port = process.env.PORT || 5050;
 // Configure CORS with specific options for production
 const allowedOrigins = [
   'http://food-ordering-software.vercel.app',
+  'https://food-ordering-software.vercel.app',  // add this
+  'http://localhost:5173',                        // add for local dev
 ];
 
 const corsOptions = {
