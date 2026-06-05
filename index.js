@@ -19,7 +19,7 @@ const port = process.env.PORT || 5050;
 const allowedOrigins = [
   'http://localhost:5173',
   'https://your-production-site.com',
-  'https://api-easy-eats-canteen.sbs', // if needed
+  'http://food-ordering-software.vercel.app', // if needed
 ];
 
 const corsOptions = {
