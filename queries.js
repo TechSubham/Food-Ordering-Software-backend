@@ -327,9 +327,7 @@ const getAllCombos = async () => {
 module.exports = {
     getTopOrderedItems,
     getAllBeverages,
-
     getAllMeals,
-
     getAllSnacks,
     getAllCombos,
     setUserFavourite,
@@ -347,5 +345,7 @@ module.exports = {
     addOrderItems,
     updateOrderStatus,
     fetchReceipt,
-    getUserOrders,getCombos, getTopOrderedItems
+    getUserOrders,
+    getCombos,
+     getTopOrderedItems
 };

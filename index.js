@@ -9,7 +9,7 @@ const { getAllBeverages, getMenuItemById,
 const { error } = require('console');
 
 const verifyToken = require('./middleware/authMiddleware.js');
-const paymentRoutes = require("./routes/payment.js");
+const orderRoutes = require("./routes/orders.js");
 const receiptRoutes = require("./routes/receipts.js");
 
 const app = express();
@@ -40,7 +40,7 @@ app.use(cors(corsOptions));
 
 app.use(express.json());
 app.use(express.urlencoded({extended: true}));
-app.use("/payment", paymentRoutes);
+app.use("/orders", orderRoutes);
 app.use("/receipt", receiptRoutes);
 
 // Add response headers middleware for additional security
