@@ -5,6 +5,7 @@ const { getUserOrders, submitContactMessage } = require('../queries');
 const { classify } = require('../assistant/model');
 const { createApproval, readApproval } = require('../assistant/approval');
 const { getCatalog, matchItems, itemLabel, categoryKey } = require('../assistant/catalog');
+const { recentOrders, reorderPlan, approveReorder, personalizedMenu } = require('../assistant/order-history');
 
 const router = express.Router();
 const approvalKey = process.env.ASSISTANT_APPROVAL_SECRET?.trim() || process.env.AI_API_KEY?.trim() || randomBytes(32);
@@ -161,6 +162,17 @@ router.post('/chat', async (req, res) => {
 
     const intent = await classify(messages);
     switch (intent.action) {
+      case 'recent_orders':
+      case 'reorder_help':
+        return res.json(await recentOrders(req.user.uid));
+      case 'reorder': {
+        const reference = text(intent.order, 120).replace(/^#/, '');
+        const { action, message, title, body } = await reorderPlan(req.user.uid, reference);
+        return res.json(action ? propose(req.user, action, message, { title, body }) : reply(message));
+      }
+      case 'buy_again':
+      case 'recommend':
+        return res.json(await personalizedMenu(req.user.uid, intent.action === 'buy_again'));
       case 'browse':
         return res.json(await browseMenu(intent));
       case 'availability':
@@ -174,7 +186,7 @@ router.post('/chat', async (req, res) => {
       case 'contact':
         return res.json(contactRequest(intent, req.user));
       default:
-        return res.json(reply('Try “Suggest meals under ₹150”, “Is cold coffee available?”, “Show my cart”, “Show my pending payments”, or “Draft a Contact Us message”.'));
+        return res.json(reply('Try “Reorder my last order”, “For you”, “Suggest meals under ₹150”, “Show my cart”, or “Show my pending payments”.'));
     }
   } catch (error) {
     console.error('Assistant chat failed:', error.name);
@@ -190,6 +202,11 @@ router.post('/approve', async (req, res) => {
   const { action, id } = approval;
   try {
     switch (action.type) {
+      case 'reorder': {
+        const items = await approveReorder(action.lines);
+        if (!items) return res.status(409).json(reply('An item’s price or availability changed. Please review the reorder again.'));
+        return res.json({ cartAction: { type: 'reorder', items } });
+      }
       case 'add': {
         const catalog = await getCatalog();
         const item = catalog.find((entry) => entry.id === action.id && entry.category === action.category);

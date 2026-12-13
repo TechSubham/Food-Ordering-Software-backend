@@ -14,6 +14,8 @@ When the model key is missing or the provider is unavailable, basic English requ
 
 Use the Meals, Beverages, Snacks, and Combos buttons to browse available items. You can also ask for suggestions within a budget, for example “Meals under ₹150”. **My cart** shows the current items, subtotal, service charge, and total. Adding from a suggestion or removing from the cart summary opens the usual approval prompt.
 
+**Recent orders** lets you choose a paid or completed receipt to reorder. You can also ask “Reorder my last order” or “Reorder order #125”. Review the receipt items and their current prices before adding them to your cart. Older receipt records may not distinguish combos from individual items. **Buy again** shows frequently purchased items that are available, and **For you** suggests available items from the categories you order most often. **Clear chat** clears the local conversation and any unapproved draft.
+
 Run any backend replicas with the same `ASSISTANT_APPROVAL_SECRET` to keep approval links valid across instances. If unset, the backend uses the model key or generates a secret for the running process.
 
 Cart changes and Contact Us submissions require clicking the approval button for the displayed item, quantity, or message. Approvals expire after 10 minutes. Contact Us submissions go to the same database table as the existing form.

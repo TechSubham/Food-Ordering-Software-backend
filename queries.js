@@ -300,6 +300,36 @@ const getUserOrders=async(user_id)=>{
     }
 }
 
+async function getAssistantOrderHistory(uid, reference = null) {
+    const { rows } = await pool.query(`
+        WITH recent AS (
+            SELECT order_id, order_no, order_date
+            FROM orders
+            WHERE user_id = $1 AND order_status IN ('PAID', 'COMPLETE')
+              AND ($2::text IS NULL OR LOWER(order_id) = LOWER($2) OR order_no::text = $2)
+            ORDER BY order_date DESC NULLS LAST, order_id DESC
+            LIMIT 30
+        )
+        SELECT recent.*, COALESCE(lines.items, '[]'::jsonb) AS items
+        FROM recent
+        LEFT JOIN LATERAL (
+            SELECT jsonb_agg(jsonb_build_object(
+                'id', oi.item_id,
+                'quantity', oi.quantity,
+                'name', m.name,
+                'category', m.item_type,
+                'ambiguous', c.id IS NOT NULL
+            ) ORDER BY oi.item_id) AS items
+            FROM order_items oi
+            LEFT JOIN menu_items m ON m.id = oi.item_id
+            LEFT JOIN combos c ON c.id = oi.item_id
+            WHERE oi.order_id = recent.order_id
+        ) lines ON true
+        ORDER BY recent.order_date DESC NULLS LAST, recent.order_id DESC
+    `, [uid, reference]);
+    return rows;
+}
+
 const fetchReceipt=async(user_id,order_id)=>{
     try{
         const query_order=`SELECT order_no,price as base_amount,service_charge,order_date from orders where order_id=$1
@@ -352,6 +382,7 @@ module.exports = {
     updateOrderStatus,
     fetchReceipt,
     getUserOrders,
+    getAssistantOrderHistory,
     getCombos,
      getTopOrderedItems
 };

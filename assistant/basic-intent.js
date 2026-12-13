@@ -64,6 +64,26 @@ function classifyBasic(messages) {
     return contactFields(current.slice(offset));
   }
 
+  const reference = command.match(orderReference);
+  if (/^(?:reorder|repeat)\b/i.test(command) ||
+      /^(?:order|buy)\b.*\bagain$/i.test(command) && (reference || /\b(?:last|previous|latest)\b/i.test(command))) {
+    const order = reference
+      ? (reference[1] || reference[2] || reference[0])
+      : command.match(/^(?:reorder|repeat) (\d+)$/i)?.[1] ?? null;
+    if (order || /^(?:reorder|repeat)(?: (?:my )?(?:last|previous|latest)(?: order)?)?$/i.test(command) ||
+        /\b(?:last|previous|latest) order\b/i.test(command)) return { action: 'reorder', order };
+    return { action: 'reorder_help' };
+  }
+  if (/^(?:(?:show|list|view)(?: me)? )?(?:my )?(?:recent orders|orders|order history)$/i.test(command)) {
+    return { action: 'recent_orders' };
+  }
+  if (/^(?:buy again|(?:show )?(?:my )?(?:usuals|frequent items|frequently ordered items))$/i.test(command)) {
+    return { action: 'buy_again' };
+  }
+  if (/^(?:for you|(?:suggest|recommend) (?:something|food|items|a meal) for me)$/i.test(command)) {
+    return { action: 'recommend' };
+  }
+
   const browse = browseIntent(command);
   if (browse) return browse;
 
@@ -95,7 +115,6 @@ function classifyBasic(messages) {
     return { action: 'availability', ...itemFields(item) };
   }
 
-  const reference = command.match(orderReference);
   if (reference || paymentCommand.test(command)) {
     return { action: 'payments', order: reference && (reference[1] || reference[2] || reference[0]) };
   }
