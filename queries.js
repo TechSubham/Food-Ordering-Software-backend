@@ -148,14 +148,20 @@ const getUserByUid = async (uid) => {
     }
 };
 
-const submitContactMessage = async (name, email, subject, message) => {
-    const query = `
+const submitContactMessage = async (name, email, subject, message, approvalId) => {
+    const query = approvalId ? `
+        INSERT INTO contact_us (name, email, subject, message, assistant_approval_id)
+        VALUES ($1, $2, $3, $4, $5)
+        ON CONFLICT (assistant_approval_id) DO NOTHING;
+    ` : `
         INSERT INTO contact_us (name, email, subject, message)
         VALUES ($1, $2, $3, $4)
         RETURNING id, name, email, subject, message;
     `;
     try {
-        const result = await pool.query(query, [name, email, subject, message]);
+        const fields = [name, email, subject, message];
+        if (approvalId) fields.push(approvalId);
+        const result = await pool.query(query, fields);
         return result.rows[0]; 
     } 
     catch (error) {

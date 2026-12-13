@@ -1,3 +1,5 @@
+require('dotenv').config({ path: require('node:path').join(__dirname, '.env.assistant') });
+
 const express = require('express');
 const cors = require('cors');
 
@@ -23,6 +25,7 @@ const { error } = require('console');
 const verifyToken = require('./middleware/authMiddleware.js');
 const orderRoutes = require("./routes/orders.js");
 const receiptRoutes = require("./routes/receipts.js");
+const assistantRoutes = require("./routes/assistant.js");
 
 const app = express();
 const port = process.env.PORT || 5050;
@@ -54,6 +57,7 @@ app.use(express.json());
 app.use(express.urlencoded({extended: true}));
 app.use("/orders", orderRoutes);
 app.use("/receipt", receiptRoutes);
+app.use("/assistant", assistantRoutes);
 
 // Add response headers middleware for additional security
 app.get("/", (req, res) => {

@@ -12,8 +12,8 @@ const verifyToken = async (req, res, next) => {
 
   try {
     const decodedToken = await admin.auth().verifyIdToken(token);
-    const uid = decodedToken.uid;
-    req.user = { uid };
+    const { uid, name, email } = decodedToken;
+    req.user = { uid, name, email };
     next();
   } catch (error) {
     console.error('Error verifying token:', error.message);
