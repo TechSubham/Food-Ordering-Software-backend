@@ -6,6 +6,7 @@ const { classify } = require('../assistant/model');
 const { createApproval, readApproval } = require('../assistant/approval');
 const { getCatalog, matchItems, itemLabel, categoryKey } = require('../assistant/catalog');
 const { recentOrders, reorderPlan, approveReorder, personalizedMenu } = require('../assistant/order-history');
+const { answerAccountQuestion, accountQuestionHelp } = require('../assistant/account-summary');
 
 const router = express.Router();
 const approvalKey = process.env.ASSISTANT_APPROVAL_SECRET?.trim() || process.env.AI_API_KEY?.trim() || randomBytes(32);
@@ -162,6 +163,14 @@ router.post('/chat', async (req, res) => {
 
     const intent = await classify(messages);
     switch (intent.action) {
+      case 'account_summary':
+        return res.json(reply(await answerAccountQuestion(req.user.uid, intent)));
+      case 'account_help':
+        return res.json(reply(accountQuestionHelp));
+      case 'general':
+        return res.json(reply(intent.answer));
+      case 'general_unavailable':
+        return res.json(reply('Open-ended questions need a working model connection. You can still ask about your EasyEats spending, orders, or menu.'));
       case 'recent_orders':
       case 'reorder_help':
         return res.json(await recentOrders(req.user.uid));
@@ -186,7 +195,7 @@ router.post('/chat', async (req, res) => {
       case 'contact':
         return res.json(contactRequest(intent, req.user));
       default:
-        return res.json(reply('Try “Reorder my last order”, “For you”, “Suggest meals under ₹150”, “Show my cart”, or “Show my pending payments”.'));
+        return res.json(reply('Try “How much did I spend this month?”, “Reorder my last order”, “For you”, “Suggest meals under ₹150”, “Show my cart”, or “Show my pending payments”.'));
     }
   } catch (error) {
     console.error('Assistant chat failed:', error.name);

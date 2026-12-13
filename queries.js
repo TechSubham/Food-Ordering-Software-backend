@@ -300,6 +300,26 @@ const getUserOrders=async(user_id)=>{
     }
 }
 
+async function getAssistantOrderSummary(uid, start, end) {
+    const { rows: [summary] } = await pool.query(`
+        SELECT COUNT(*) AS total_orders,
+               COUNT(*) FILTER (WHERE order_status = 'PENDING') AS pending_orders,
+               COUNT(*) FILTER (WHERE order_status = 'COMPLETE') AS completed_orders,
+               COUNT(*) FILTER (WHERE order_status IN ('PAID', 'COMPLETE')) AS paid_orders,
+               COALESCE(SUM(total) FILTER (WHERE order_status IN ('PAID', 'COMPLETE')), 0) AS spent,
+               ROUND(AVG(total) FILTER (WHERE order_status IN ('PAID', 'COMPLETE')), 2) AS average,
+               MAX(total) FILTER (WHERE order_status IN ('PAID', 'COMPLETE')) AS largest
+        FROM (
+            SELECT order_status, price + COALESCE(service_charge, 0) AS total
+            FROM orders
+            WHERE user_id = $1 AND order_date <= CURRENT_TIMESTAMP
+              AND ($2::date IS NULL OR order_date >= ($2::date::timestamp AT TIME ZONE 'Asia/Kolkata'))
+              AND ($3::date IS NULL OR order_date < ($3::date::timestamp AT TIME ZONE 'Asia/Kolkata'))
+        ) AS scoped_orders
+    `, [uid, start, end]);
+    return summary;
+}
+
 async function getAssistantOrderHistory(uid, reference = null) {
     const { rows } = await pool.query(`
         WITH recent AS (
@@ -382,6 +402,7 @@ module.exports = {
     updateOrderStatus,
     fetchReceipt,
     getUserOrders,
+    getAssistantOrderSummary,
     getAssistantOrderHistory,
     getCombos,
      getTopOrderedItems

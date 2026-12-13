@@ -1,3 +1,5 @@
+const { accountIntent } = require('./account-intent');
+
 const contactCommand = /^(?:(?:draft|write|send)\s+(?:an?\s+)?(?:contact\s+us(?:\s+message)?|(?:message|note)\s+to\s+(?:support|contact\s+us))|contact\s+(?:us|support)|(?:tell|message)\s+(?:support|the\s+contact\s+us\s+team))\b/i;
 const paymentCommand = /\b(?:payments?|paid|receipts?|pending|outstanding|owe|dues?|checkout status|order\s+status)\b/i;
 const orderReference = /\border_[a-z\d_-]+\b|\border\s*(?:id|number|no\.?)?\s*#?\s*(\d+)\b|#(\d+)\b/i;
@@ -65,6 +67,8 @@ function classifyBasic(messages) {
   }
 
   const reference = command.match(orderReference);
+  const account = accountIntent([...messages.slice(0, -1), command]);
+  if (account) return account;
   if (/^(?:reorder|repeat)\b/i.test(command) ||
       /^(?:order|buy)\b.*\bagain$/i.test(command) && (reference || /\b(?:last|previous|latest)\b/i.test(command))) {
     const order = reference
@@ -123,7 +127,7 @@ function classifyBasic(messages) {
   if (priorCart && !classifyBasic([previous]).item) {
     return classifyBasic([priorCart[0] + ' ' + current]);
   }
-  if (availability || (availabilityCommand.test(previous) && !classifyBasic([previous]).item)) {
+  if (/^check\b/i.test(availability?.[0] || '') || (availabilityCommand.test(previous) && !classifyBasic([previous]).item)) {
     const item = availability ? command.slice(availability[0].length) : command;
     return { action: 'availability', ...itemFields(item) };
   }

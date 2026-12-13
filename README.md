@@ -16,6 +16,8 @@ Use the Meals, Beverages, Snacks, and Combos buttons to browse available items. 
 
 **Recent orders** lets you choose a paid or completed receipt to reorder. You can also ask “Reorder my last order” or “Reorder order #125”. Review the receipt items and their current prices before adding them to your cart. Older receipt records may not distinguish combos from individual items. **Buy again** shows frequently purchased items that are available, and **For you** suggests available items from the categories you order most often. **Clear chat** clears the local conversation and any unapproved draft.
 
+**This month’s spending** and questions such as “How many orders did I place last week?”, “What was my average order this year?”, and “Compare my spending this month with last month” use the signed-in user’s order history. Date ranges use India time and weeks start on Monday. Spending includes service charges on orders recorded as paid or completed. A model key is optional for these account summaries and is required for open-ended general questions. General answers have no live web access or direct account access.
+
 Run any backend replicas with the same `ASSISTANT_APPROVAL_SECRET` to keep approval links valid across instances. If unset, the backend uses the model key or generates a secret for the running process.
 
 Cart changes and Contact Us submissions require clicking the approval button for the displayed item, quantity, or message. Approvals expire after 10 minutes. Contact Us submissions go to the same database table as the existing form.
