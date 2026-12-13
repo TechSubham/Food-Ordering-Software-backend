@@ -1,4 +1,5 @@
 const express = require('express');
+const { randomBytes } = require('node:crypto');
 const verifyToken = require('../middleware/authMiddleware');
 const { getUserOrders, submitContactMessage } = require('../queries');
 const { classify } = require('../assistant/model');
@@ -6,6 +7,7 @@ const { createApproval, readApproval } = require('../assistant/approval');
 const { getCatalog, matchItems, itemLabel } = require('../assistant/catalog');
 
 const router = express.Router();
+const approvalKey = process.env.ASSISTANT_APPROVAL_SECRET?.trim() || process.env.AI_API_KEY?.trim() || randomBytes(32);
 const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
 const text = (value, limit) => typeof value === 'string' ? value.trim().slice(0, limit) : '';
 const reply = (message) => ({ message });
@@ -46,11 +48,11 @@ function readCart(items) {
   });
 }
 
-function propose(user, key, action, message, details) {
-  return { message, proposal: { token: createApproval(user.uid, action, key), ...details } };
+function propose(user, action, message, details) {
+  return { message, proposal: { token: createApproval(user.uid, action, approvalKey), ...details } };
 }
 
-async function itemRequest(intent, cart, user, key) {
+async function itemRequest(intent, cart, user) {
   const { action } = intent;
   const name = text(intent.item, 180);
   if (!name) return reply('Which item or combo do you mean?');
@@ -84,13 +86,13 @@ async function itemRequest(intent, cart, user, key) {
     type: action, id: item.id, category: item.category, quantity,
     ...(removing ? { previousQuantity: item.quantity } : { price: item.selling_price }),
   };
-  return propose(user, key, approvedAction, 'Review this cart change.', {
+  return propose(user, approvedAction, 'Review this cart change.', {
     title: `${removing ? 'Remove' : 'Add'} ${quantity} × ${label}`,
     body: removing ? '' : `${money.format(item.selling_price)} each`,
   });
 }
 
-function contactRequest(intent, user, key) {
+function contactRequest(intent, user) {
   const subject = text(intent.subject, 160) || 'EasyEats support';
   const message = text(intent.message, 6000);
   if (!message) return reply('What would you like to tell the Contact Us team?');
@@ -98,14 +100,13 @@ function contactRequest(intent, user, key) {
   if (!email) return reply('Your signed-in account needs an email address to send a Contact Us message.');
   const name = text(user.name, 160) || email.split('@')[0];
   const action = { type: 'contact', name, email, subject, message };
-  return propose(user, key, action, 'Review your Contact Us message.', {
+  return propose(user, action, 'Review your Contact Us message.', {
     title: subject, body: message, sender: `${name} <${email}>`,
   });
 }
 
 router.use(verifyToken, (_req, res, next) => {
   res.set('Cache-Control', 'no-store');
-  if (!process.env.AI_API_KEY) return res.status(503).json(reply('The assistant is awaiting its API key.'));
   next();
 });
 
@@ -115,20 +116,19 @@ router.post('/chat', async (req, res) => {
       messages.some((message) => typeof message !== 'string' || !message.trim() || message.length > 2000)) {
     return res.status(400).json(reply('Enter a message of up to 2,000 characters.'));
   }
-  const key = process.env.AI_API_KEY;
   try {
-    const intent = await classify(messages.map((content) => ({ role: 'user', content })), key);
+    const intent = await classify(messages);
     switch (intent.action) {
       case 'availability':
       case 'add':
       case 'remove':
-        return res.json(await itemRequest(intent, req.body.cart, req.user, key));
+        return res.json(await itemRequest(intent, req.body.cart, req.user));
       case 'payments':
         return res.json(await payments(req.user.uid, intent.order));
       case 'contact':
-        return res.json(contactRequest(intent, req.user, key));
+        return res.json(contactRequest(intent, req.user));
       default:
-        return res.json(reply('I can check menu availability, propose a cart change, look up payments, or draft a Contact Us message. What would you like to do?'));
+        return res.json(reply('Try “Is cold coffee available?”, “Add 2 cold coffees to my cart”, “Remove cold coffee”, “Show my pending payments”, or “Draft a Contact Us message”.'));
     }
   } catch (error) {
     console.error('Assistant chat failed:', error.name);
@@ -137,7 +137,7 @@ router.post('/chat', async (req, res) => {
 });
 
 router.post('/approve', async (req, res) => {
-  const approval = readApproval(req.body?.token, req.user.uid, process.env.AI_API_KEY);
+  const approval = readApproval(req.body?.token, req.user.uid, approvalKey);
   if (!approval) {
     return res.status(410).json(reply('This approval has expired or is invalid. Please ask again.'));
   }

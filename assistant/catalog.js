@@ -3,6 +3,10 @@ const { getAllBeverages, getAllMeals, getAllSnacks, getCombos } = require('../qu
 const normalize = (value) => value.normalize('NFKC').toLowerCase()
   .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const categoryKey = (value) => normalize(value).replace(/s$/, '');
+const singularName = (value) => normalize(value).replace(/^the /, '')
+  .replace(/\b(\w+[^aeiou])ies\b/g, '$1y')
+  .replace(/\b(\w+(?:ch|sh|ss|x|z))es\b/g, '$1')
+  .replace(/\b(\w{2,}[^s])s\b/g, '$1');
 const itemLabel = (item) => `${item.name} (${item.category})`;
 
 async function getCatalog() {
@@ -28,8 +32,11 @@ function matchItems(items, name, category) {
     ? items.filter((item) => categoryKey(item.category) === categoryKey(category))
     : items;
   const exact = candidates.filter((item) => normalize(item.name) === query);
-  return exact.length ? exact : candidates.filter(
-    (item) => ` ${normalize(item.name)} `.includes(` ${query} `),
+  if (exact.length) return exact;
+  const singular = singularName(name);
+  const similar = candidates.filter((item) => singularName(item.name) === singular);
+  return similar.length ? similar : candidates.filter(
+    (item) => ` ${singularName(item.name)} `.includes(` ${singular} `),
   );
 }
 
