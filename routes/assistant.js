@@ -4,13 +4,15 @@ const verifyToken = require('../middleware/authMiddleware');
 const { getUserOrders, submitContactMessage } = require('../queries');
 const { classify } = require('../assistant/model');
 const { createApproval, readApproval } = require('../assistant/approval');
-const { getCatalog, matchItems, itemLabel } = require('../assistant/catalog');
+const { getCatalog, matchItems, itemLabel, categoryKey } = require('../assistant/catalog');
 
 const router = express.Router();
 const approvalKey = process.env.ASSISTANT_APPROVAL_SECRET?.trim() || process.env.AI_API_KEY?.trim() || randomBytes(32);
 const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
 const text = (value, limit) => typeof value === 'string' ? value.trim().slice(0, limit) : '';
 const reply = (message) => ({ message });
+const categories = { meal: 'meals', beverage: 'beverages', snack: 'snacks', combo: 'combos' };
+const itemLimit = 6;
 const totalPaise = (order) =>
   Math.round(Number(order.price) * 100) + Math.round(Number(order.service_charge || 0) * 100);
 
@@ -52,14 +54,44 @@ function propose(user, action, message, details) {
   return { message, proposal: { token: createApproval(user.uid, action, approvalKey), ...details } };
 }
 
+async function browseMenu(intent) {
+  const category = categoryKey(text(intent.category, 60));
+  const label = category ? (Object.hasOwn(categories, category) && categories[category]) : 'menu items';
+  if (!label) return reply('Choose meals, beverages, snacks, or combos.');
+  const { budget } = intent;
+  const exclusive = intent.budgetExclusive === true;
+  if (budget != null && (!Number.isFinite(budget) || budget < 0)) {
+    return reply('Enter a valid budget in rupees.');
+  }
+  const catalog = await getCatalog();
+  const available = catalog.filter((item) =>
+    item.availability && item.selling_price != null &&
+    (!category || categoryKey(item.category) === category) &&
+    (budget == null || (exclusive ? Number(item.selling_price) < budget : Number(item.selling_price) <= budget)),
+  );
+  const description = budget == null ? label : `${label} ${exclusive ? 'under' : 'up to'} ${money.format(budget)}`;
+  if (!available.length) return reply(`There are no available ${description} right now.`);
+  if (budget != null) available.sort((first, second) => Number(first.selling_price) - Number(second.selling_price));
+  return {
+    message: `Showing ${Math.min(itemLimit, available.length)} of ${available.length} available ${description}.`,
+    items: available.slice(0, itemLimit).map((item) => ({
+      id: item.id, category: item.category, name: item.name, price: money.format(item.selling_price),
+    })),
+  };
+}
+
 async function itemRequest(intent, cart, user) {
   const { action } = intent;
   const name = text(intent.item, 180);
-  if (!name) return reply('Which item or combo do you mean?');
+  const category = text(intent.category, 60);
+  if (!name && intent.id == null) return reply('Which item or combo do you mean?');
 
   const source = action === 'remove' ? readCart(cart) : await getCatalog();
-  const matches = matchItems(source, name, text(intent.category, 60));
+  const matches = intent.id == null ? matchItems(source, name, category) : source.filter(
+    (item) => item.id === intent.id && item.category === category,
+  );
   if (!matches.length) {
+    if (intent.id != null) return reply('That item is no longer available for this action.');
     return reply(`I couldn't find “${name}” ${action === 'remove' ? 'in your cart' : 'on the menu'}.`);
   }
   if (matches.length > 1) {
@@ -117,18 +149,32 @@ router.post('/chat', async (req, res) => {
     return res.status(400).json(reply('Enter a message of up to 2,000 characters.'));
   }
   try {
+    const { selection, cart } = req.body;
+    if (selection != null) {
+      const { action, id, category } = selection;
+      if (!['add', 'remove'].includes(action) || !Number.isSafeInteger(id) || id < 1 ||
+          !['Meals', 'Snacks', 'Beverages', 'combo'].includes(category)) {
+        return res.status(400).json(reply('Choose an item from the menu or cart again.'));
+      }
+      return res.json(await itemRequest({ action, id, category }, cart, req.user));
+    }
+
     const intent = await classify(messages);
     switch (intent.action) {
+      case 'browse':
+        return res.json(await browseMenu(intent));
       case 'availability':
       case 'add':
       case 'remove':
-        return res.json(await itemRequest(intent, req.body.cart, req.user));
+        return res.json(await itemRequest({
+          action: intent.action, item: intent.item, category: intent.category, quantity: intent.quantity,
+        }, cart, req.user));
       case 'payments':
         return res.json(await payments(req.user.uid, intent.order));
       case 'contact':
         return res.json(contactRequest(intent, req.user));
       default:
-        return res.json(reply('Try “Is cold coffee available?”, “Add 2 cold coffees to my cart”, “Remove cold coffee”, “Show my pending payments”, or “Draft a Contact Us message”.'));
+        return res.json(reply('Try “Suggest meals under ₹150”, “Is cold coffee available?”, “Show my cart”, “Show my pending payments”, or “Draft a Contact Us message”.'));
     }
   } catch (error) {
     console.error('Assistant chat failed:', error.name);

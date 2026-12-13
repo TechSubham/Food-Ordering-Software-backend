@@ -6,6 +6,12 @@ const availabilityCommand = /^(?:check(?:\s+(?:if|whether|the\s+availability\s+(
 const shortReply = /^(?:yes|no|approve|confirm|cancel|okay|ok|hello|hi|hey|help|thanks|thank you|send it)$/i;
 const quantities = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 const quantityPrefix = /^(-?\d+|zero|one|two|three|four|five|six|seven|eight|nine|ten|a|an|all)\s+(?:[×x]\s+)?/i;
+const menuCategories = [
+  ['Meals', /\bmeals?\b/i],
+  ['Beverages', /\b(?:beverages?|drinks?)\b/i],
+  ['Snacks', /\bsnacks?\b/i],
+  ['combo', /\bcombos?\b/i],
+];
 
 function clean(value) {
   return value.trim().replace(/[?.!]+$/, '').trim();
@@ -13,6 +19,24 @@ function clean(value) {
 
 function commandText(value) {
   return clean(value).replace(/^(?:(?:can|could|would)\s+you\s+|(?:please|kindly)\s+)+/i, '');
+}
+
+function browseIntent(value) {
+  const command = commandText(value);
+  const category = menuCategories.find(([, pattern]) => pattern.test(command))?.[0];
+  const budget = command.match(/\b(under|below|up to|within|at most)\s*(?:₹\s*|(?:rs\.?|inr)\s*)?(-?\d[\d,]*(?:\.\d{1,2})?)(?![\d.,])/i);
+  const browse = /^(?:show|browse|list|suggest|recommend|find|what)\b/i.test(command);
+  const categoryOnly = /^(?:meals?|beverages?|drinks?|snacks?|combos?)$/i.test(command);
+  const menu = /^(?:menu|(?:show|browse|list)(?: me)? (?:the )?menu)$/i.test(command);
+  if (!menu && !categoryOnly && !(category && budget) &&
+      !(browse && (category || budget || /\b(menu|suggestions)\b/i.test(command)))) {
+    return null;
+  }
+  return {
+    action: 'browse', category,
+    budget: budget ? Number(budget[2].replace(/,/g, '')) : undefined,
+    budgetExclusive: budget ? /^(under|below)$/i.test(budget[1]) : undefined,
+  };
 }
 
 function itemFields(value) {
@@ -39,6 +63,9 @@ function classifyBasic(messages) {
     const offset = current.toLowerCase().indexOf(contact[0].toLowerCase()) + contact[0].length;
     return contactFields(current.slice(offset));
   }
+
+  const browse = browseIntent(command);
+  if (browse) return browse;
 
   const previous = commandText(messages.at(-2) || '');
   if (contactCommand.test(previous) && !previous.replace(contactCommand, '').replace(/^[:\s]+/, '')) {

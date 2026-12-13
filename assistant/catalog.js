@@ -40,4 +40,4 @@ function matchItems(items, name, category) {
   );
 }
 
-module.exports = { getCatalog, matchItems, itemLabel };
+module.exports = { getCatalog, matchItems, itemLabel, categoryKey };

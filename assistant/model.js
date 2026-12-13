@@ -3,8 +3,9 @@ const { classifyBasic } = require('./basic-intent');
 const MODEL = 'openai/gpt-oss-120b';
 const DEFAULT_BASE_URL = 'https://api.groq.com/openai/v1';
 const INSTRUCTIONS = `You classify requests for the EasyEats food ordering assistant.
-Return a single JSON object with keys: action, item, category, quantity, order, subject, message.
-Use null for unused fields. Valid actions are availability, add, remove, payments, contact, clarify.
+Return a single JSON object with keys: action, item, category, budget, budgetExclusive, quantity, order, subject, message.
+Use null for unused fields. Valid actions are browse, availability, add, remove, payments, contact, clarify.
+- browse: use for menu lists and recommendations. Set category to Meals, Beverages, Snacks, or combo when the user specifies one. Set budget to a numeric maximum in INR when requested, and set budgetExclusive to true only for strict limits such as "under" or "below".
 - availability: extract the menu item or combo name into item.
 - add/remove: extract one item name. Use its category if the user supplied it (Meals, Snacks, Beverages, or combo). Use an integer quantity only when explicitly requested. The app defaults to one for adding and the whole line for removing.
 - payments: extract an explicitly named order ID or order number as a string. Leave order null for a general overview or the latest order. Never infer payment status.
@@ -45,15 +46,17 @@ async function classifyWithModel(messages, apiKey) {
 }
 
 async function classify(messages, apiKey = process.env.AI_API_KEY?.trim()) {
+  const basic = classifyBasic(messages);
+  if (basic.action === 'browse') return basic;
   if (apiKey) {
     try {
       const intent = await classifyWithModel(messages, apiKey);
-      if (['availability', 'add', 'remove', 'payments', 'contact'].includes(intent.action)) return intent;
+      if (['browse', 'availability', 'add', 'remove', 'payments', 'contact'].includes(intent.action)) return intent;
     } catch (error) {
       console.warn('Assistant model unavailable. Using basic requests.', error.status || error.name);
     }
   }
-  return classifyBasic(messages);
+  return basic;
 }
 
 module.exports = { classify };
